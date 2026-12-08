@@ -150,3 +150,8 @@ Screens one or more uploaded PDF resumes against a job description.
 ## Responsible AI Disclaimer
 
 AutomatousHire provides AI-assisted recommendations to support, not replace, human judgment. All hiring decisions should be reviewed by a qualified person and comply with applicable employment and anti-discrimination laws.
+## Running Tests
+
+```bash
+pytest -v
+```
