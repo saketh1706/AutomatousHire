@@ -1,0 +1,1863 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AutomatousHire — Autonomous screening. Human decisions.</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: [
+              "-apple-system",
+              "BlinkMacSystemFont",
+              '"Segoe UI"',
+              "Roboto",
+              '"Helvetica Neue"',
+              "Arial",
+              "sans-serif",
+            ],
+            mono: [
+              "ui-monospace",
+              "SFMono-Regular",
+              "Menlo",
+              "Monaco",
+              "Consolas",
+              '"Liberation Mono"',
+              "monospace",
+            ],
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    :root {
+      color-scheme: dark;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      background-color: #020617;
+      overflow-x: hidden;
+    }
+
+    /* Faint radial indigo glow behind header */
+    .header-glow {
+      background: radial-gradient(
+        ellipse 65% 55% at 50% -18%,
+        rgba(99, 102, 241, 0.16),
+        rgba(99, 102, 241, 0.04) 45%,
+        transparent 75%
+      );
+    }
+
+    /* Subtle enterprise surface elevation */
+    .surface-card {
+      box-shadow:
+        inset 0 1px 0 0 rgba(255, 255, 255, 0.04),
+        0 12px 32px -16px rgba(0, 0, 0, 0.7);
+    }
+
+    /* Accessible focus rings */
+    :focus-visible {
+      outline: 2px solid #6366f1;
+      outline-offset: 2px;
+    }
+
+    /* Score bar fill transition */
+    .score-bar-fill {
+      transition: width 480ms cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .accordion-chevron {
+      transition: transform 180ms cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .accordion-chevron[data-open="true"] {
+      transform: rotate(180deg);
+    }
+
+    /* Subtle custom scrollbar */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #020617;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #1e293b;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #334155;
+    }
+
+    /* Motion sensitivity guard */
+    @media (prefers-reduced-motion: reduce) {
+      html {
+        scroll-behavior: auto;
+      }
+      *,
+      *::before,
+      *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+      }
+    }
+
+    /* Print / Save as PDF friendly styles */
+    @media print {
+      @page {
+        margin: 14mm;
+      }
+      html,
+      body {
+        background: #ffffff !important;
+        color: #0f172a !important;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+      .no-print {
+        display: none !important;
+      }
+      .print-card {
+        background: #ffffff !important;
+        border: 1px solid #cbd5e1 !important;
+        box-shadow: none !important;
+        color: #0f172a !important;
+        break-inside: avoid;
+        page-break-inside: avoid;
+      }
+      .print-muted-box {
+        background: #f8fafc !important;
+        border-color: #e2e8f0 !important;
+        color: #1e293b !important;
+      }
+      .print-text-dark {
+        color: #0f172a !important;
+      }
+      .print-text-muted {
+        color: #475569 !important;
+      }
+      .print-questions-panel {
+        display: block !important;
+      }
+    }
+  </style>
+</head>
+<body class="bg-slate-950 text-slate-100 font-sans antialiased min-h-screen flex flex-col selection:bg-indigo-500/30 selection:text-indigo-200">
+  <!-- Ambient Header Glow -->
+  <div class="header-glow pointer-events-none fixed inset-x-0 top-0 h-80 z-0 no-print" aria-hidden="true"></div>
+
+  <!-- Sticky Top Navigation -->
+  <header class="sticky top-0 z-40 h-16 border-b border-slate-800/80 bg-slate-950/85 backdrop-blur-md no-print">
+    <div class="max-w-6xl mx-auto h-full px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-4">
+      <a href="/" class="flex items-center gap-3 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500" aria-label="AutomatousHire Home">
+        <!-- Original Abstract Geometric Inline SVG Logo -->
+        <svg class="w-8 h-8 shrink-0" viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <defs>
+            <linearGradient id="ahLogoGrad" x1="2" y1="2" x2="34" y2="34" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="#818cf8" />
+              <stop offset="55%" stop-color="#6366f1" />
+              <stop offset="100%" stop-color="#4338ca" />
+            </linearGradient>
+          </defs>
+          <rect x="1" y="1" width="34" height="34" rx="9" fill="url(#ahLogoGrad)" fill-opacity="0.16" stroke="url(#ahLogoGrad)" stroke-width="1.5" />
+          <path d="M18 7.5L27.5 26.5H22.8L18 16.4L13.2 26.5H8.5L18 7.5Z" fill="url(#ahLogoGrad)" />
+          <rect x="14.5" y="22.5" width="7" height="3" rx="1.5" fill="#e0e7ff" />
+        </svg>
+        <div class="flex flex-col leading-none">
+          <span id="brandNavName" class="text-[15px] font-semibold tracking-tight text-white"></span>
+          <span id="brandNavTagline" class="text-[11px] text-slate-400 mt-1 hidden sm:block"></span>
+        </div>
+      </a>
+
+      <div class="flex items-center gap-2">
+        <span id="brandWorkspaceLabel" class="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-slate-900 border border-slate-800 text-xs font-medium text-slate-300"></span>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="relative z-10 flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10 space-y-8">
+    <!-- Compact Hero + 3-Step Strip -->
+    <section class="space-y-6 no-print" aria-labelledby="heroHeading">
+      <div class="max-w-2xl space-y-2">
+        <h1 id="heroHeading" class="text-2xl sm:text-3xl font-semibold tracking-tight text-white">
+          Evidence-backed candidate screening, built for hiring teams.
+        </h1>
+        <p id="heroSubcopy" class="text-sm sm:text-base text-slate-400 leading-relaxed"></p>
+      </div>
+
+      <!-- How It Works 3-Step Strip -->
+      <ol class="grid grid-cols-1 md:grid-cols-3 gap-4" aria-label="How screening works">
+        <li class="flex items-start gap-3.5 p-4 rounded-xl bg-slate-900/70 border border-slate-800/80">
+          <span class="w-7 h-7 rounded-lg bg-indigo-500/15 border border-indigo-500/30 text-indigo-300 text-xs font-semibold tabular-nums flex items-center justify-center shrink-0">1</span>
+          <div class="min-w-0">
+            <p class="text-sm font-medium text-slate-100">Paste the role</p>
+            <p class="text-xs text-slate-400 mt-0.5 leading-relaxed">Define required skills, experience depth, and measurable outcomes.</p>
+          </div>
+        </li>
+        <li class="flex items-start gap-3.5 p-4 rounded-xl bg-slate-900/70 border border-slate-800/80">
+          <span class="w-7 h-7 rounded-lg bg-indigo-500/15 border border-indigo-500/30 text-indigo-300 text-xs font-semibold tabular-nums flex items-center justify-center shrink-0">2</span>
+          <div class="min-w-0">
+            <p class="text-sm font-medium text-slate-100">Upload resumes</p>
+            <p class="text-xs text-slate-400 mt-0.5 leading-relaxed">Drop a batch of PDF resumes and optionally enable bias-free blind screening.</p>
+          </div>
+        </li>
+        <li class="flex items-start gap-3.5 p-4 rounded-xl bg-slate-900/70 border border-slate-800/80">
+          <span class="w-7 h-7 rounded-lg bg-indigo-500/15 border border-indigo-500/30 text-indigo-300 text-xs font-semibold tabular-nums flex items-center justify-center shrink-0">3</span>
+          <div class="min-w-0">
+            <p class="text-sm font-medium text-slate-100">Review ranked, evidence-backed results</p>
+            <p class="text-xs text-slate-400 mt-0.5 leading-relaxed">Inspect rubric sub-scores, verbatim quotes, flags, and tailored questions.</p>
+          </div>
+        </li>
+      </ol>
+    </section>
+
+    <!-- Primary Screening Form Card -->
+    <section class="bg-slate-900 border border-slate-800 rounded-xl surface-card overflow-hidden no-print" aria-labelledby="formHeading">
+      <div class="px-6 py-4 border-b border-slate-800 flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h2 id="formHeading" class="text-base font-semibold tracking-tight text-white">New Screening Run</h2>
+          <p class="text-xs text-slate-400 mt-0.5">Weighted rubric: Skills (40%), Experience (35%), Impact (25%)</p>
+        </div>
+        <span id="limitsSummary" class="text-xs text-slate-400 tabular-nums"></span>
+      </div>
+
+      <form id="screeningForm" class="p-6 space-y-6" novalidate>
+        <!-- Inline Dismissible Error Alert -->
+        <div
+          id="errorAlert"
+          role="alert"
+          aria-live="polite"
+          class="hidden items-start gap-3 p-4 rounded-xl bg-red-500/10 border border-red-500/30 text-red-200 text-sm"
+        >
+          <svg class="w-5 h-5 text-red-400 shrink-0 mt-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m0 3.75h.008v.008H12v-.008ZM10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0Z" />
+          </svg>
+          <p id="errorAlertText" class="flex-1 leading-relaxed break-words"></p>
+          <button
+            id="dismissErrorBtn"
+            type="button"
+            class="p-1 rounded-md text-red-300 hover:text-white hover:bg-red-500/20 transition-colors duration-150 shrink-0"
+            aria-label="Dismiss error message"
+          >
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          <!-- Left: Job Description -->
+          <div class="lg:col-span-7 flex flex-col space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <label for="jobDescriptionInput" class="text-sm font-medium text-slate-200">
+                Job Description <span class="text-red-400" aria-hidden="true">*</span>
+              </label>
+              <span id="jdCharCounter" class="text-xs text-slate-400 tabular-nums" aria-live="polite">0 characters</span>
+            </div>
+            <p id="jdHelperText" class="text-xs text-slate-400">
+              Include must-have technical skills, seniority expectations, and core responsibilities for accurate scoring.
+            </p>
+            <textarea
+              id="jobDescriptionInput"
+              name="job_description"
+              rows="9"
+              required
+              aria-describedby="jdHelperText"
+              placeholder="Paste the full job description here..."
+              class="w-full flex-1 rounded-xl bg-slate-950 border border-slate-800 px-4 py-3 text-sm text-slate-100 placeholder-slate-500 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/25 focus:outline-none transition-colors duration-150 resize-y leading-relaxed"
+            ></textarea>
+          </div>
+
+          <!-- Right: Upload Zone, File Queue & Blind Mode -->
+          <div class="lg:col-span-5 flex flex-col justify-between gap-5">
+            <div class="space-y-2">
+              <div class="flex items-center justify-between gap-2">
+                <label for="resumeFileInput" class="text-sm font-medium text-slate-200">
+                  Candidate Resumes (PDF) <span class="text-red-400" aria-hidden="true">*</span>
+                </label>
+                <span id="fileQueueBadge" class="text-xs text-slate-400 tabular-nums">0 selected</span>
+              </div>
+
+              <!-- Keyboard & Drag-and-Drop Upload Zone -->
+              <div
+                id="dropZone"
+                role="button"
+                tabindex="0"
+                aria-label="Upload PDF resumes. Press Enter or Space to browse files, or drag and drop PDFs here."
+                class="relative rounded-xl border-2 border-dashed border-slate-700 hover:border-indigo-500/70 bg-slate-950/70 hover:bg-slate-950 px-5 py-6 text-center cursor-pointer transition-all duration-150"
+              >
+                <input
+                  id="resumeFileInput"
+                  name="resumes"
+                  type="file"
+                  multiple
+                  accept=".pdf,application/pdf"
+                  class="sr-only"
+                />
+                <div class="flex flex-col items-center pointer-events-none">
+                  <div class="w-10 h-10 rounded-xl bg-indigo-500/10 border border-indigo-500/25 text-indigo-400 flex items-center justify-center mb-3">
+                    <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M12 16.5V9.75m0 0 3 3m-3-3-3 3M6.75 19.5a4.5 4.5 0 0 1-1.41-8.775 5.25 5.25 0 0 1 10.233-2.33 3 3 0 0 1 3.758 3.848A3.752 3.752 0 0 1 18 19.5H6.75Z" />
+                    </svg>
+                  </div>
+                  <p class="text-sm font-medium text-slate-200">
+                    <span class="text-indigo-400">Click to upload</span> or drag and drop
+                  </p>
+                  <p id="dropZoneHint" class="text-xs text-slate-400 mt-1"></p>
+                </div>
+              </div>
+
+              <!-- File Rejection Inline Notice -->
+              <div
+                id="fileNotice"
+                role="status"
+                aria-live="polite"
+                class="hidden items-start gap-2 p-3 rounded-lg bg-amber-500/10 border border-amber-500/30 text-amber-200 text-xs leading-relaxed"
+              >
+                <svg class="w-4 h-4 text-amber-400 shrink-0 mt-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m0 3.75h.008v.008H12v-.008ZM21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" />
+                </svg>
+                <span id="fileNoticeText" class="flex-1"></span>
+              </div>
+
+              <!-- Selected Files List -->
+              <div id="fileListWrapper" class="hidden pt-1 space-y-2">
+                <div class="flex items-center justify-between">
+                  <span class="text-xs font-medium text-slate-400">Queued resumes</span>
+                  <button
+                    id="clearFilesBtn"
+                    type="button"
+                    class="text-xs font-medium text-slate-400 hover:text-red-400 transition-colors duration-150"
+                  >
+                    Clear all
+                  </button>
+                </div>
+                <ul id="selectedFilesList" class="max-h-40 overflow-y-auto space-y-1.5 pr-1"></ul>
+              </div>
+            </div>
+
+            <!-- Accessible Blind Screening Toggle Switch -->
+            <div class="rounded-xl bg-slate-950 border border-slate-800 p-4 flex items-start justify-between gap-4">
+              <div class="min-w-0">
+                <label for="blindModeCheckbox" class="block text-sm font-medium text-slate-200 cursor-pointer">
+                  Blind Screening (Bias-Free Mode)
+                </label>
+                <p id="blindModeDesc" class="text-xs text-slate-400 mt-1 leading-relaxed">
+                  Masks candidate names and instructs evaluation to ignore university prestige, graduation year, gender, and location.
+                </p>
+              </div>
+              <label class="relative inline-flex items-center cursor-pointer shrink-0 mt-0.5">
+                <input
+                  id="blindModeCheckbox"
+                  name="blind_mode"
+                  type="checkbox"
+                  role="switch"
+                  aria-describedby="blindModeDesc"
+                  class="sr-only peer"
+                />
+                <span
+                  class="w-11 h-6 rounded-full bg-slate-800 border border-slate-700 peer-focus-visible:ring-2 peer-focus-visible:ring-indigo-500 peer-focus-visible:ring-offset-2 peer-focus-visible:ring-offset-slate-950 peer-checked:bg-indigo-500 peer-checked:border-indigo-400 transition-colors duration-150 after:content-[''] after:absolute after:top-[3px] after:left-[3px] after:h-[18px] after:w-[18px] after:rounded-full after:bg-slate-200 peer-checked:after:bg-white after:transition-transform after:duration-150 peer-checked:after:translate-x-5"
+                  aria-hidden="true"
+                ></span>
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <!-- Form Actions -->
+        <div class="pt-4 border-t border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <p class="text-xs text-slate-400">
+            Resumes are screened against your job description and sorted highest match first.
+          </p>
+          <button
+            id="screenSubmitBtn"
+            type="submit"
+            class="inline-flex items-center justify-center gap-2.5 px-6 py-2.5 rounded-xl bg-indigo-500 hover:bg-indigo-400 active:bg-indigo-600 disabled:opacity-60 disabled:cursor-not-allowed text-white text-sm font-semibold shadow-sm shadow-indigo-500/25 transition-all duration-150 min-w-[200px]"
+          >
+            <svg id="submitSpinner" class="hidden w-4 h-4 animate-spin text-white" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+              <path class="opacity-80" fill="currentColor" d="M4 12a8 8 0 0 1 8-8V0C5.373 0 0 5.373 0 12h4Zm2 5.291A7.962 7.962 0 0 1 4 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647Z"></path>
+            </svg>
+            <span id="submitBtnLabel">Screen Candidates</span>
+          </button>
+        </div>
+      </form>
+    </section>
+
+    <!-- Live Status Announcer for Screen Readers -->
+    <div id="liveAnnouncer" class="sr-only" aria-live="polite" aria-atomic="true"></div>
+
+    <!-- Loading Skeleton Region -->
+    <section id="loadingSection" class="hidden space-y-6 no-print" aria-label="Screening in progress">
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div class="h-24 rounded-xl bg-slate-900 border border-slate-800 p-5 animate-pulse">
+          <div class="h-3 w-24 rounded bg-slate-800"></div>
+          <div class="h-7 w-14 rounded bg-slate-800 mt-4"></div>
+        </div>
+        <div class="h-24 rounded-xl bg-slate-900 border border-slate-800 p-5 animate-pulse">
+          <div class="h-3 w-24 rounded bg-slate-800"></div>
+          <div class="h-7 w-14 rounded bg-slate-800 mt-4"></div>
+        </div>
+        <div class="h-24 rounded-xl bg-slate-900 border border-slate-800 p-5 animate-pulse">
+          <div class="h-3 w-24 rounded bg-slate-800"></div>
+          <div class="h-7 w-14 rounded bg-slate-800 mt-4"></div>
+        </div>
+      </div>
+
+      <div class="space-y-4">
+        <div class="rounded-xl bg-slate-900 border border-slate-800 p-6 space-y-4 animate-pulse">
+          <div class="flex items-center justify-between gap-4">
+            <div class="space-y-2 w-1/2">
+              <div class="h-4 w-44 rounded bg-slate-800"></div>
+              <div class="h-3 w-32 rounded bg-slate-800/80"></div>
+            </div>
+            <div class="flex gap-2">
+              <div class="h-7 w-24 rounded-lg bg-slate-800"></div>
+              <div class="h-7 w-16 rounded-lg bg-slate-800"></div>
+            </div>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-2">
+            <div class="h-10 rounded-lg bg-slate-950 border border-slate-800/80"></div>
+            <div class="h-10 rounded-lg bg-slate-950 border border-slate-800/80"></div>
+            <div class="h-10 rounded-lg bg-slate-950 border border-slate-800/80"></div>
+          </div>
+          <div class="space-y-2 pt-1">
+            <div class="h-3 w-full rounded bg-slate-800/70"></div>
+            <div class="h-3 w-5/6 rounded bg-slate-800/70"></div>
+          </div>
+        </div>
+
+        <div class="rounded-xl bg-slate-900 border border-slate-800 p-6 space-y-4 animate-pulse">
+          <div class="flex items-center justify-between gap-4">
+            <div class="space-y-2 w-1/2">
+              <div class="h-4 w-40 rounded bg-slate-800"></div>
+              <div class="h-3 w-28 rounded bg-slate-800/80"></div>
+            </div>
+            <div class="flex gap-2">
+              <div class="h-7 w-24 rounded-lg bg-slate-800"></div>
+              <div class="h-7 w-16 rounded-lg bg-slate-800"></div>
+            </div>
+          </div>
+          <div class="space-y-2 pt-1">
+            <div class="h-3 w-full rounded bg-slate-800/70"></div>
+            <div class="h-3 w-2/3 rounded bg-slate-800/70"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Results Dashboard -->
+    <section id="resultsSection" class="hidden space-y-6" aria-labelledby="resultsHeading">
+      <!-- Print-only Header -->
+      <div class="hidden print:block pb-4 border-b border-slate-300">
+        <h2 id="printBrandTitle" class="text-xl font-bold text-slate-900"></h2>
+        <p id="printMetaLine" class="text-xs text-slate-600 mt-1"></p>
+      </div>
+
+      <!-- Summary Stats Bar -->
+      <div class="space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div class="flex flex-wrap items-center gap-3">
+            <h2 id="resultsHeading" class="text-lg font-semibold tracking-tight text-white print-text-dark">Screening Results</h2>
+            <span id="blindModeChip" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium border"></span>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2 no-print">
+            <button
+              id="printReportBtn"
+              type="button"
+              class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-800 hover:border-slate-700 text-slate-200 text-xs font-medium transition-colors duration-150"
+            >
+              <svg class="w-4 h-4 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M6.72 13.829c-.24.03-.48.062-.72.096m.72-.096a42.415 42.415 0 0 1 10.56 0m-10.56 0L6.34 18m10.94-4.171c.24.03.48.062.72.096m-.72-.096L17.66 18m0 0 .229 2.523a1.125 1.125 0 0 1-1.12 1.227H7.231c-.662 0-1.18-.568-1.12-1.227L6.34 18m11.318 0h1.091A2.25 2.25 0 0 0 21 15.75V9.456c0-1.081-.768-2.015-1.837-2.175a48.055 48.055 0 0 0-1.913-.247M6.34 18H5.25A2.25 2.25 0 0 1 3 15.75V9.456c0-1.081.768-2.015 1.837-2.175a48.041 48.041 0 0 1 1.913-.247m10.5 0a48.536 48.536 0 0 0-10.5 0m10.5 0V3.375c0-.621-.504-1.125-1.125-1.125h-8.25c-.621 0-1.125.504-1.125 1.125v3.659M18 10.5h.008v.008H18V10.5Z" />
+              </svg>
+              Print / PDF
+            </button>
+            <button
+              id="exportCsvBtn"
+              type="button"
+              class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-indigo-500/15 hover:bg-indigo-500/25 border border-indigo-500/35 text-indigo-200 text-xs font-semibold transition-colors duration-150 disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              <svg class="w-4 h-4 text-indigo-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75V16.5M16.5 12 12 16.5m0 0L7.5 12m4.5 4.5V3" />
+              </svg>
+              Export CSV
+            </button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div class="bg-slate-900 border border-slate-800 rounded-xl p-5 surface-card print-card">
+            <p class="text-xs font-medium uppercase tracking-wider text-slate-400 print-text-muted">Total Screened</p>
+            <p id="statTotalScreened" class="mt-2 text-3xl font-semibold tracking-tight text-white tabular-nums print-text-dark">0</p>
+          </div>
+          <div class="bg-slate-900 border border-slate-800 rounded-xl p-5 surface-card print-card">
+            <p class="text-xs font-medium uppercase tracking-wider text-slate-400 print-text-muted">Strong Hires</p>
+            <p id="statStrongHires" class="mt-2 text-3xl font-semibold tracking-tight text-emerald-400 tabular-nums">0</p>
+          </div>
+          <div class="bg-slate-900 border border-slate-800 rounded-xl p-5 surface-card print-card">
+            <p class="text-xs font-medium uppercase tracking-wider text-slate-400 print-text-muted">Average Score</p>
+            <p id="statAverageScore" class="mt-2 text-3xl font-semibold tracking-tight text-indigo-400 tabular-nums">0</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Filter & Search Toolbar -->
+      <div class="bg-slate-900 border border-slate-800 rounded-xl p-4 space-y-3 sm:space-y-0 sm:flex sm:flex-wrap sm:items-center sm:justify-between gap-4 no-print">
+        <div class="relative flex-1 min-w-[220px] max-w-md">
+          <label for="candidateSearchInput" class="sr-only">Search candidates by name or filename</label>
+          <svg class="w-4 h-4 text-slate-400 pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="m21 21-4.35-4.35m0 0A7.5 7.5 0 1 0 6.05 6.05a7.5 7.5 0 0 0 10.6 10.6Z" />
+          </svg>
+          <input
+            id="candidateSearchInput"
+            type="search"
+            placeholder="Search by candidate name or filename..."
+            class="w-full rounded-lg bg-slate-950 border border-slate-800 pl-10 pr-3.5 py-2 text-sm text-slate-100 placeholder-slate-500 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/25 focus:outline-none transition-colors duration-150"
+          />
+        </div>
+
+        <div class="flex flex-wrap items-center gap-3">
+          <div id="verdictFilterGroup" class="flex flex-wrap items-center gap-1.5" role="group" aria-label="Filter by verdict"></div>
+
+          <button
+            id="toggleAllQuestionsBtn"
+            type="button"
+            class="px-3 py-1.5 rounded-lg bg-slate-950 hover:bg-slate-800 border border-slate-800 text-xs font-medium text-slate-300 hover:text-white transition-colors duration-150 whitespace-nowrap"
+          >
+            Expand all
+          </button>
+        </div>
+      </div>
+
+      <!-- Visible Count Status -->
+      <div class="flex items-center justify-between text-xs text-slate-400 no-print">
+        <p id="resultsCountText" aria-live="polite" class="tabular-nums"></p>
+      </div>
+
+      <!-- Candidate Cards List -->
+      <div id="candidateCardsContainer" class="space-y-4"></div>
+    </section>
+  </main>
+
+  <!-- Footer with Responsible AI Disclaimer -->
+  <footer class="relative z-10 border-t border-slate-800/80 mt-12">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-6 flex flex-col sm:flex-row sm:items-start justify-between gap-4 text-xs text-slate-400">
+      <div class="space-y-1.5 max-w-3xl">
+        <p id="footerDisclaimer" class="leading-relaxed text-slate-400 print-text-muted"></p>
+      </div>
+      <div class="shrink-0 sm:text-right space-y-1 no-print">
+        <p id="footerBrandMeta" class="font-medium text-slate-300"></p>
+        <p id="footerSupportEmail" class="text-slate-500"></p>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    (() => {
+      "use strict";
+
+      /* =====================================================================
+       * 1. BRAND & WHITE-LABEL CONFIGURATION
+       * Edit this single object to rebrand the entire interface.
+       * ===================================================================== */
+      const BRAND = Object.freeze({
+        name: "AutomatousHire",
+        tagline: "Autonomous screening. Human decisions.",
+        workspaceLabel: "Screening Workspace",
+        heroSubcopy:
+          "Evaluate batches of resumes against your role rubric with verifiable quotes, skill-gap diagnostics, and hidden-text safeguards.",
+        supportEmail: "support@automatoushire.local",
+        footerDisclaimer:
+          "AutomatousHire provides AI-assisted recommendations to support, not replace, human judgment. All hiring decisions should be reviewed by a qualified person and comply with applicable employment and anti-discrimination laws.",
+        csvFilePrefix: "automatoushire-results",
+        limits: {
+          maxFiles: 25,
+          maxFileSizeMB: 10,
+          requestTimeoutMs: 180000, // 3 minutes for multi-resume LLM batches
+        },
+        loadingStatuses: [
+          "Uploading resumes…",
+          "Analyzing candidates…",
+          "Ranking results…",
+        ],
+      });
+
+      const VERDICT_OPTIONS = [
+        "All",
+        "Strong Hire",
+        "Interview",
+        "Hold",
+        "Reject",
+        "Error",
+      ];
+
+      const KNOWN_VERDICTS = new Set([
+        "Strong Hire",
+        "Interview",
+        "Hold",
+        "Reject",
+        "Error",
+      ]);
+
+      /* =====================================================================
+       * 2. APPLICATION STATE (Single Source of Truth)
+       * ===================================================================== */
+      const state = {
+        jobDescription: "",
+        blindMode: false,
+        files: [], // Array<File>
+        fileNotice: "",
+        error: "",
+        isLoading: false,
+        loadingStatusIndex: 0,
+        hasResults: false,
+        lastRunBlindMode: false,
+        results: [], // Normalized ranked candidates with preserved backend rank
+        searchQuery: "",
+        verdictFilter: "All",
+        expandedRanks: new Set(), // Tracks open interview question accordions by rank
+        animateScoreBars: false,
+      };
+
+      let activeAbortController = null;
+      let loadingTimerId = null;
+
+      /* =====================================================================
+       * 3. DOM REFERENCES
+       * ===================================================================== */
+      const dom = {
+        brandNavName: document.getElementById("brandNavName"),
+        brandNavTagline: document.getElementById("brandNavTagline"),
+        brandWorkspaceLabel: document.getElementById("brandWorkspaceLabel"),
+        heroSubcopy: document.getElementById("heroSubcopy"),
+        limitsSummary: document.getElementById("limitsSummary"),
+        dropZoneHint: document.getElementById("dropZoneHint"),
+        footerDisclaimer: document.getElementById("footerDisclaimer"),
+        footerBrandMeta: document.getElementById("footerBrandMeta"),
+        footerSupportEmail: document.getElementById("footerSupportEmail"),
+        printBrandTitle: document.getElementById("printBrandTitle"),
+        printMetaLine: document.getElementById("printMetaLine"),
+
+        form: document.getElementById("screeningForm"),
+        jdInput: document.getElementById("jobDescriptionInput"),
+        jdCharCounter: document.getElementById("jdCharCounter"),
+        dropZone: document.getElementById("dropZone"),
+        fileInput: document.getElementById("resumeFileInput"),
+        fileQueueBadge: document.getElementById("fileQueueBadge"),
+        fileNotice: document.getElementById("fileNotice"),
+        fileNoticeText: document.getElementById("fileNoticeText"),
+        fileListWrapper: document.getElementById("fileListWrapper"),
+        selectedFilesList: document.getElementById("selectedFilesList"),
+        clearFilesBtn: document.getElementById("clearFilesBtn"),
+        blindModeCheckbox: document.getElementById("blindModeCheckbox"),
+        submitBtn: document.getElementById("screenSubmitBtn"),
+        submitSpinner: document.getElementById("submitSpinner"),
+        submitBtnLabel: document.getElementById("submitBtnLabel"),
+
+        errorAlert: document.getElementById("errorAlert"),
+        errorAlertText: document.getElementById("errorAlertText"),
+        dismissErrorBtn: document.getElementById("dismissErrorBtn"),
+        liveAnnouncer: document.getElementById("liveAnnouncer"),
+
+        loadingSection: document.getElementById("loadingSection"),
+        resultsSection: document.getElementById("resultsSection"),
+        blindModeChip: document.getElementById("blindModeChip"),
+        statTotalScreened: document.getElementById("statTotalScreened"),
+        statStrongHires: document.getElementById("statStrongHires"),
+        statAverageScore: document.getElementById("statAverageScore"),
+        exportCsvBtn: document.getElementById("exportCsvBtn"),
+        printReportBtn: document.getElementById("printReportBtn"),
+        searchInput: document.getElementById("candidateSearchInput"),
+        verdictFilterGroup: document.getElementById("verdictFilterGroup"),
+        toggleAllQuestionsBtn: document.getElementById("toggleAllQuestionsBtn"),
+        resultsCountText: document.getElementById("resultsCountText"),
+        cardsContainer: document.getElementById("candidateCardsContainer"),
+      };
+
+      /* =====================================================================
+       * 4. UTILITIES & DEFENSIVE HELPERS
+       * ===================================================================== */
+      function escapeHtml(value) {
+        if (value === null || value === undefined) return "";
+        return String(value)
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;")
+          .replace(/'/g, "&#39;");
+      }
+
+      function clampScore(value) {
+        const num = Number(value);
+        if (!Number.isFinite(num)) return 0;
+        return Math.max(0, Math.min(100, Math.round(num)));
+      }
+
+      function parseOptionalScore(value) {
+        if (value === null || value === undefined || value === "") return null;
+        const num = Number(value);
+        if (!Number.isFinite(num)) return null;
+        return Math.max(0, Math.min(100, Math.round(num)));
+      }
+
+      function formatFileSize(bytes) {
+        if (!Number.isFinite(bytes) || bytes < 0) return "0 KB";
+        if (bytes < 1024 * 1024) {
+          return `${Math.max(1, Math.round(bytes / 1024))} KB`;
+        }
+        return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+      }
+
+      function prefersReducedMotion() {
+        return (
+          typeof window.matchMedia === "function" &&
+          window.matchMedia("(prefers-reduced-motion: reduce)").matches
+        );
+      }
+
+      function announce(message) {
+        dom.liveAnnouncer.textContent = "";
+        window.requestAnimationFrame(() => {
+          dom.liveAnnouncer.textContent = message;
+        });
+      }
+
+      function isPdfFile(file) {
+        const name = String(file?.name || "").toLowerCase();
+        const type = String(file?.type || "").toLowerCase();
+        const hasPdfExt = name.endsWith(".pdf");
+        // Some operating systems leave MIME empty on drag-and-drop; verify extension + allowed MIME.
+        const hasValidMime =
+          type === "" ||
+          type === "application/pdf" ||
+          type === "application/x-pdf";
+        return hasPdfExt && hasValidMime;
+      }
+
+      function getScoreBadgeClass(score) {
+        if (score >= 75) {
+          return "bg-emerald-500/15 text-emerald-300 border-emerald-500/35";
+        }
+        if (score >= 50) {
+          return "bg-amber-500/15 text-amber-300 border-amber-500/35";
+        }
+        return "bg-red-500/15 text-red-300 border-red-500/35";
+      }
+
+      function getBarFillClass(score) {
+        if (score >= 75) return "bg-emerald-500";
+        if (score >= 50) return "bg-amber-500";
+        return "bg-red-500";
+      }
+
+      function getVerdictBadgeClass(verdict) {
+        switch (verdict) {
+          case "Strong Hire":
+            return "bg-emerald-500/15 text-emerald-300 border-emerald-500/35";
+          case "Interview":
+            return "bg-indigo-500/15 text-indigo-300 border-indigo-500/35";
+          case "Hold":
+            return "bg-amber-500/15 text-amber-300 border-amber-500/35";
+          case "Reject":
+            return "bg-red-500/15 text-red-300 border-red-500/35";
+          case "Error":
+          default:
+            return "bg-slate-800 text-slate-300 border-slate-700";
+        }
+      }
+
+      /* =====================================================================
+       * 5. DEFENSIVE RESPONSE NORMALIZATION
+       * Supports both the strict JSON array contract AND wrapped { candidates, errors }
+       * payloads from Flask without breaking either.
+       * ===================================================================== */
+      function normalizeStringArray(val) {
+        if (!Array.isArray(val)) return [];
+        return val
+          .map((item) => (item === null || item === undefined ? "" : String(item).trim()))
+          .filter(Boolean);
+      }
+
+      function normalizeCandidate(raw, index) {
+        const safe = raw && typeof raw === "object" ? raw : {};
+        const rawVerdict = typeof safe.verdict === "string" ? safe.verdict.trim() : "";
+        const verdict = KNOWN_VERDICTS.has(rawVerdict) ? rawVerdict : "Hold";
+
+        const rawSub =
+          safe.sub_scores && typeof safe.sub_scores === "object"
+            ? safe.sub_scores
+            : null;
+
+        const subScores = rawSub
+          ? {
+              skills_score: parseOptionalScore(rawSub.skills_score),
+              experience_score: parseOptionalScore(rawSub.experience_score),
+              impact_score: parseOptionalScore(rawSub.impact_score),
+            }
+          : null;
+
+        return {
+          rank: index + 1,
+          candidate_name:
+            typeof safe.candidate_name === "string" && safe.candidate_name.trim()
+              ? safe.candidate_name.trim()
+              : "Unnamed Candidate",
+          filename:
+            typeof safe.filename === "string" && safe.filename.trim()
+              ? safe.filename.trim()
+              : "resume.pdf",
+          match_score: clampScore(safe.match_score ?? 0),
+          sub_scores: subScores,
+          verdict,
+          summary:
+            typeof safe.summary === "string" && safe.summary.trim()
+              ? safe.summary.trim()
+              : verdict === "Error"
+              ? "This resume could not be processed."
+              : "No evaluation summary returned.",
+          matched_skills: normalizeStringArray(safe.matched_skills),
+          missing_skills: normalizeStringArray(safe.missing_skills),
+          red_flags: normalizeStringArray(safe.red_flags),
+          evidence_quote:
+            typeof safe.evidence_quote === "string"
+              ? safe.evidence_quote.trim()
+              : "",
+          interview_questions: normalizeStringArray(safe.interview_questions),
+          hidden_text_warning: safe.hidden_text_warning === true,
+        };
+      }
+
+      function parseBackendPayload(data) {
+        if (Array.isArray(data)) {
+          return {
+            ok: true,
+            candidates: data.map((item, idx) => normalizeCandidate(item, idx)),
+          };
+        }
+
+        if (data && typeof data === "object") {
+          if (typeof data.error === "string" && data.error.trim()) {
+            return { ok: false, error: data.error.trim() };
+          }
+
+          if (Array.isArray(data.candidates)) {
+            const combined = [...data.candidates];
+            if (Array.isArray(data.errors)) {
+              for (const errItem of data.errors) {
+                combined.push({
+                  candidate_name: errItem?.filename || "Processing Error",
+                  filename: errItem?.filename || "unknown.pdf",
+                  match_score: 0,
+                  sub_scores: null,
+                  verdict: "Error",
+                  summary:
+                    errItem?.error ||
+                    "An error occurred while reading or evaluating this PDF.",
+                  matched_skills: [],
+                  missing_skills: [],
+                  red_flags: [],
+                  evidence_quote: "",
+                  interview_questions: [],
+                  hidden_text_warning: false,
+                });
+              }
+            }
+            return {
+              ok: true,
+              candidates: combined.map((item, idx) => normalizeCandidate(item, idx)),
+            };
+          }
+        }
+
+        return {
+          ok: false,
+          error: "Received an unexpected response format from the screening server.",
+        };
+      }
+
+      /* =====================================================================
+       * 6. CSV EXPORT (RFC 4180 + UTF-8 BOM + Formula Injection Protection)
+       * ===================================================================== */
+      function formatCsvCell(value) {
+        let str = value === null || value === undefined ? "" : String(value);
+        // Neutralize spreadsheet formula injection (=, +, -, @)
+        if (/^[\t\r ]*[=+\-@]/.test(str)) {
+          str = `'${str}`;
+        }
+        // RFC 4180 quoting & escaping
+        const escaped = str.replace(/"/g, '""');
+        return `"${escaped}"`;
+      }
+
+      function exportResultsToCsv() {
+        if (!state.results.length) return;
+
+        const headers = [
+          "Rank",
+          "Candidate Name",
+          "Filename",
+          "Match Score",
+          "Skills Score",
+          "Experience Score",
+          "Impact Score",
+          "Verdict",
+          "Summary",
+          "Matched Skills",
+          "Missing Skills",
+          "Red Flags",
+          "Evidence Quote",
+          "Interview Questions",
+          "Hidden Text Warning",
+        ];
+
+        const rows = state.results.map((c) => [
+          c.rank,
+          c.candidate_name,
+          c.filename,
+          c.verdict === "Error" ? "" : c.match_score,
+          c.sub_scores?.skills_score ?? "N/A",
+          c.sub_scores?.experience_score ?? "N/A",
+          c.sub_scores?.impact_score ?? "N/A",
+          c.verdict,
+          c.summary,
+          (c.matched_skills || []).join(" | "),
+          (c.missing_skills || []).join(" | "),
+          (c.red_flags || []).join(" | "),
+          c.evidence_quote || "",
+          (c.interview_questions || []).join(" | "),
+          c.hidden_text_warning === true ? "Yes" : "No",
+        ]);
+
+        const csvLines = [headers, ...rows].map((row) =>
+          row.map(formatCsvCell).join(",")
+        );
+        const csvString = "\uFEFF" + csvLines.join("\r\n");
+
+        const now = new Date();
+        const yyyy = now.getFullYear();
+        const mm = String(now.getMonth() + 1).padStart(2, "0");
+        const dd = String(now.getDate()).padStart(2, "0");
+        const filename = `${BRAND.csvFilePrefix}-${yyyy}-${mm}-${dd}.csv`;
+
+        const blob = new Blob([csvString], { type: "text/csv;charset=utf-8;" });
+        const url = URL.createObjectURL(blob);
+        const anchor = document.createElement("a");
+        anchor.href = url;
+        anchor.download = filename;
+        document.body.appendChild(anchor);
+        anchor.click();
+        document.body.removeChild(anchor);
+        URL.revokeObjectURL(url);
+      }
+
+      /* =====================================================================
+       * 7. RENDER FUNCTIONS (Single Render Path)
+       * ===================================================================== */
+      function renderBrandText() {
+        document.title = `${BRAND.name} — ${BRAND.tagline}`;
+        dom.brandNavName.textContent = BRAND.name;
+        dom.brandNavTagline.textContent = BRAND.tagline;
+        dom.brandWorkspaceLabel.textContent = BRAND.workspaceLabel;
+        dom.heroSubcopy.textContent = BRAND.heroSubcopy;
+        dom.limitsSummary.textContent = `PDF only · Up to ${BRAND.limits.maxFiles} files · Max ${BRAND.limits.maxFileSizeMB} MB each`;
+        dom.dropZoneHint.textContent = `PDF files only (up to ${BRAND.limits.maxFiles} files, ${BRAND.limits.maxFileSizeMB} MB max per file)`;
+        dom.footerDisclaimer.textContent = BRAND.footerDisclaimer;
+        dom.footerBrandMeta.textContent = `${BRAND.name} · ${BRAND.tagline}`;
+        dom.footerSupportEmail.textContent = BRAND.supportEmail;
+        dom.printBrandTitle.textContent = `${BRAND.name} — Candidate Screening Report`;
+      }
+
+      function getFilteredResults() {
+        const query = state.searchQuery.trim().toLowerCase();
+        return state.results.filter((c) => {
+          const matchesVerdict =
+            state.verdictFilter === "All" || c.verdict === state.verdictFilter;
+          const matchesQuery =
+            !query ||
+            c.candidate_name.toLowerCase().includes(query) ||
+            c.filename.toLowerCase().includes(query);
+          return matchesVerdict && matchesQuery;
+        });
+      }
+
+      function renderProgressBarHtml(label, score) {
+        const hasScore = score !== null && Number.isFinite(score);
+        const displayValue = hasScore ? `${score}%` : "N/A";
+        const targetWidth = hasScore ? score : 0;
+        const initialWidth =
+          hasScore && state.animateScoreBars && !prefersReducedMotion()
+            ? 0
+            : targetWidth;
+        const barColor = hasScore ? getBarFillClass(score) : "bg-slate-700";
+
+        return `
+          <div class="space-y-1.5">
+            <div class="flex items-center justify-between gap-2 text-xs">
+              <span class="text-slate-400 font-medium print-text-muted">${escapeHtml(label)}</span>
+              <span class="font-semibold tabular-nums ${hasScore ? "text-slate-200 print-text-dark" : "text-slate-500"}">${escapeHtml(displayValue)}</span>
+            </div>
+            <div
+              class="w-full h-2 rounded-full ${hasScore ? "bg-slate-800" : "bg-slate-800/50 border border-slate-800"} overflow-hidden"
+              role="progressbar"
+              aria-label="${escapeHtml(label)}"
+              aria-valuemin="0"
+              aria-valuemax="100"
+              aria-valuenow="${hasScore ? score : 0}"
+              aria-valuetext="${escapeHtml(displayValue)}"
+            >
+              <div
+                class="score-bar-fill h-full rounded-full ${barColor}"
+                data-target-width="${targetWidth}"
+                style="width: ${initialWidth}%"
+              ></div>
+            </div>
+          </div>
+        `;
+      }
+
+      function renderCandidateCardHtml(c) {
+        const isError = c.verdict === "Error";
+        const isExpanded = state.expandedRanks.has(c.rank);
+        const questions = c.interview_questions || [];
+        const matched = c.matched_skills || [];
+        const missing = c.missing_skills || [];
+        const redFlags = c.red_flags || [];
+
+        const scoreBadgeHtml = isError
+          ? `
+            <div class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-800 border border-slate-700 text-slate-300 text-xs font-semibold">
+              <span>Unscored</span>
+            </div>
+          `
+          : `
+            <div class="inline-flex items-baseline gap-1 px-3 py-1 rounded-lg border ${getScoreBadgeClass(c.match_score)}">
+              <span class="text-base font-bold tabular-nums leading-none">${c.match_score}</span>
+              <span class="text-[11px] opacity-75 tabular-nums">/100</span>
+            </div>
+          `;
+
+        const hiddenBannerHtml =
+          c.hidden_text_warning === true
+            ? `
+              <div role="alert" class="flex items-start gap-3 p-3.5 rounded-xl bg-red-500/10 border border-red-500/40 text-red-200">
+                <svg class="w-5 h-5 text-red-400 shrink-0 mt-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m0 3.75h.008v.008H12v-.008ZM10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0Z" />
+                </svg>
+                <div class="min-w-0">
+                  <p class="text-xs font-semibold uppercase tracking-wide text-red-300">Hidden Text / Prompt Injection Detected</p>
+                  <p class="text-xs text-red-200/90 mt-0.5 leading-relaxed">
+                    This resume may contain concealed instructions or white/microscopic text and should be manually reviewed before proceeding.
+                  </p>
+                </div>
+              </div>
+            `
+            : "";
+
+        if (isError) {
+          return `
+            <article class="bg-slate-900 border border-slate-700/90 rounded-xl p-6 surface-card print-card space-y-4">
+              <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
+                <div class="flex items-start gap-3 min-w-0">
+                  <span class="px-2.5 py-1 rounded-lg bg-slate-950 border border-slate-800 text-xs font-semibold text-slate-400 tabular-nums shrink-0">
+                    Rank #${c.rank}
+                  </span>
+                  <div class="min-w-0">
+                    <h3 class="text-base font-semibold tracking-tight text-white truncate print-text-dark">${escapeHtml(c.candidate_name)}</h3>
+                    <p class="text-xs text-slate-400 mt-0.5 flex items-center gap-1.5 truncate print-text-muted">
+                      <svg class="w-3.5 h-3.5 text-slate-500 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 0 0-3.375-3.375h-1.5A1.125 1.125 0 0 1 13.5 7.125v-1.5a3.375 3.375 0 0 0-3.375-3.375H8.25m2.25 0H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 0 0-9-9Z" />
+                      </svg>
+                      <span class="truncate font-mono">${escapeHtml(c.filename)}</span>
+                    </p>
+                  </div>
+                </div>
+                <div class="flex items-center gap-2 shrink-0">
+                  <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold border ${getVerdictBadgeClass("Error")}">
+                    <span class="w-1.5 h-1.5 rounded-full bg-red-400" aria-hidden="true"></span>
+                    Error
+                  </span>
+                  ${scoreBadgeHtml}
+                </div>
+              </div>
+              <div class="p-4 rounded-xl bg-slate-950 border border-slate-800 text-sm text-slate-300 leading-relaxed print-muted-box">
+                ${escapeHtml(c.summary)}
+              </div>
+            </article>
+          `;
+        }
+
+        const skillsScore = c.sub_scores?.skills_score ?? null;
+        const expScore = c.sub_scores?.experience_score ?? null;
+        const impactScore = c.sub_scores?.impact_score ?? null;
+
+        const evidenceHtml = c.evidence_quote
+          ? `
+            <blockquote class="border-l-2 border-indigo-500 bg-indigo-500/[0.06] px-4 py-3 rounded-r-xl print-muted-box">
+              <p class="text-[11px] font-semibold uppercase tracking-wider text-indigo-400 mb-1">Evidence from resume</p>
+              <p class="text-sm text-slate-200 italic leading-relaxed print-text-dark">&ldquo;${escapeHtml(c.evidence_quote)}&rdquo;</p>
+            </blockquote>
+          `
+          : "";
+
+        const matchedPillsHtml = matched.length
+          ? matched
+              .map(
+                (skill) =>
+                  `<span class="inline-flex items-center px-2.5 py-1 rounded-md text-xs font-medium bg-emerald-500/10 text-emerald-300 border border-emerald-500/25">${escapeHtml(skill)}</span>`
+              )
+              .join("")
+          : `<span class="text-xs text-slate-500">None</span>`;
+
+        const missingPillsHtml = missing.length
+          ? missing
+              .map(
+                (skill) =>
+                  `<span class="inline-flex items-center px-2.5 py-1 rounded-md text-xs font-medium bg-red-500/10 text-red-300 border border-red-500/25">${escapeHtml(skill)}</span>`
+              )
+              .join("")
+          : `<span class="text-xs text-slate-500">None</span>`;
+
+        const redFlagsHtml = redFlags.length
+          ? `
+            <div class="p-4 rounded-xl bg-amber-500/10 border border-amber-500/30 space-y-2">
+              <div class="flex items-center gap-2 text-amber-300 text-xs font-semibold uppercase tracking-wider">
+                <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m0 3.75h.008v.008H12v-.008ZM10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0Z" />
+                </svg>
+                <span>Red Flags (${redFlags.length})</span>
+              </div>
+              <ul class="list-disc list-inside space-y-1 text-sm text-amber-200/90 leading-relaxed">
+                ${redFlags.map((flag) => `<li>${escapeHtml(flag)}</li>`).join("")}
+              </ul>
+            </div>
+          `
+          : "";
+
+        const panelId = `questions-panel-${c.rank}`;
+        const questionsHtml = questions.length
+          ? `
+            <div class="rounded-xl bg-slate-950/80 border border-slate-800 overflow-hidden print-muted-box">
+              <button
+                type="button"
+                data-toggle-rank="${c.rank}"
+                aria-expanded="${isExpanded ? "true" : "false"}"
+                aria-controls="${panelId}"
+                class="w-full flex items-center justify-between gap-3 px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-slate-300 hover:text-white hover:bg-slate-900/70 transition-colors duration-150 print-text-dark"
+              >
+                <span class="flex items-center gap-2">
+                  <svg class="w-4 h-4 text-indigo-400 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M8.625 12a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Zm0 0H8.25m4.125 0a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Zm0 0H12m4.125 0a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Zm0 0h-.375M21 12c0 4.556-4.03 8.25-9 8.25a9.764 9.764 0 0 1-2.555-.337A5.972 5.972 0 0 1 5.41 20.97a5.969 5.969 0 0 1-.474-.065 4.48 4.48 0 0 0 .978-2.025c.09-.457-.133-.901-.467-1.226C3.93 16.178 3 14.189 3 12c0-4.556 4.03-8.25 9-8.25s9 3.694 9 8.25Z" />
+                  </svg>
+                  <span>Interview Questions (${questions.length})</span>
+                </span>
+                <svg
+                  class="accordion-chevron w-4 h-4 text-slate-400 shrink-0 no-print"
+                  data-open="${isExpanded ? "true" : "false"}"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  aria-hidden="true"
+                >
+                  <path stroke-linecap="round" stroke-linejoin="round" d="m19.5 8.25-7.5 7.5-7.5-7.5" />
+                </svg>
+              </button>
+              <div id="${panelId}" class="${isExpanded ? "block" : "hidden"} print-questions-panel px-4 py-3.5 border-t border-slate-800/80">
+                <ol class="list-decimal list-inside space-y-2 text-sm text-slate-300 leading-relaxed print-text-dark">
+                  ${questions.map((q) => `<li>${escapeHtml(q)}</li>`).join("")}
+                </ol>
+              </div>
+            </div>
+          `
+          : "";
+
+        return `
+          <article class="bg-slate-900 border ${c.hidden_text_warning ? "border-red-500/50" : "border-slate-800"} rounded-xl p-5 sm:p-6 surface-card print-card space-y-5">
+            <!-- Header Row -->
+            <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
+              <div class="flex items-start gap-3 min-w-0">
+                <span class="px-2.5 py-1 rounded-lg bg-slate-950 border border-slate-800 text-xs font-semibold text-indigo-300 tabular-nums shrink-0 print-muted-box">
+                  Rank #${c.rank}
+                </span>
+                <div class="min-w-0">
+                  <h3 class="text-base sm:text-lg font-semibold tracking-tight text-white truncate print-text-dark">${escapeHtml(c.candidate_name)}</h3>
+                  <p class="text-xs text-slate-400 mt-0.5 flex items-center gap-1.5 truncate print-text-muted">
+                    <svg class="w-3.5 h-3.5 text-slate-500 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 0 0-3.375-3.375h-1.5A1.125 1.125 0 0 1 13.5 7.125v-1.5a3.375 3.375 0 0 0-3.375-3.375H8.25m2.25 0H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 0 0-9-9Z" />
+                    </svg>
+                    <span class="truncate font-mono">${escapeHtml(c.filename)}</span>
+                  </p>
+                </div>
+              </div>
+
+              <div class="flex flex-wrap items-center gap-2.5 shrink-0">
+                <span class="inline-flex items-center px-3 py-1.5 rounded-lg text-xs font-semibold border ${getVerdictBadgeClass(c.verdict)}">
+                  ${escapeHtml(c.verdict)}
+                </span>
+                ${scoreBadgeHtml}
+              </div>
+            </div>
+
+            ${hiddenBannerHtml}
+
+            <!-- Sub-Score Progress Bars -->
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4 p-4 rounded-xl bg-slate-950/75 border border-slate-800/80 print-muted-box">
+              ${renderProgressBarHtml("Skills (40%)", skillsScore)}
+              ${renderProgressBarHtml("Experience (35%)", expScore)}
+              ${renderProgressBarHtml("Impact (25%)", impactScore)}
+            </div>
+
+            <!-- Summary & Evidence Quote -->
+            <div class="space-y-3">
+              <p class="text-sm text-slate-200 leading-relaxed print-text-dark">${escapeHtml(c.summary)}</p>
+              ${evidenceHtml}
+            </div>
+
+            <!-- Skills Breakdown -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div class="p-4 rounded-xl bg-slate-950/60 border border-slate-800/80 print-muted-box">
+                <p class="text-xs font-semibold uppercase tracking-wider text-emerald-400 mb-2.5">Matched Skills</p>
+                <div class="flex flex-wrap gap-1.5">${matchedPillsHtml}</div>
+              </div>
+              <div class="p-4 rounded-xl bg-slate-950/60 border border-slate-800/80 print-muted-box">
+                <p class="text-xs font-semibold uppercase tracking-wider text-red-400 mb-2.5">Missing Skills</p>
+                <div class="flex flex-wrap gap-1.5">${missingPillsHtml}</div>
+              </div>
+            </div>
+
+            ${redFlagsHtml}
+            ${questionsHtml}
+          </article>
+        `;
+      }
+
+      function renderEmptyStateHtml(type) {
+        if (type === "filter") {
+          return `
+            <div class="bg-slate-900 border border-slate-800 rounded-xl p-10 text-center space-y-3">
+              <svg class="w-12 h-12 mx-auto text-slate-600" viewBox="0 0 48 48" fill="none" aria-hidden="true">
+                <circle cx="21" cy="21" r="12" stroke="currentColor" stroke-width="2" />
+                <path d="m30 30 9 9" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+                <path d="M16.5 21h9" stroke="#6366f1" stroke-width="2" stroke-linecap="round" />
+              </svg>
+              <h3 class="text-base font-semibold text-white">No candidates match your current filters</h3>
+              <p class="text-sm text-slate-400 max-w-md mx-auto">
+                Try clearing your search term or switching the verdict filter back to All.
+              </p>
+              <button
+                type="button"
+                id="resetFiltersBtn"
+                class="mt-2 inline-flex items-center px-4 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-medium transition-colors duration-150"
+              >
+                Reset filters
+              </button>
+            </div>
+          `;
+        }
+
+        return `
+          <div class="bg-slate-900 border border-slate-800 rounded-xl p-10 text-center space-y-3">
+            <svg class="w-12 h-12 mx-auto text-slate-600" viewBox="0 0 48 48" fill="none" aria-hidden="true">
+              <rect x="10" y="6" width="28" height="36" rx="4" stroke="currentColor" stroke-width="2" />
+              <path d="M17 17h14M17 24h14M17 31h8" stroke="#6366f1" stroke-width="2" stroke-linecap="round" />
+            </svg>
+            <h3 class="text-base font-semibold text-white">No screening results returned</h3>
+            <p class="text-sm text-slate-400 max-w-md mx-auto">
+              Upload one or more readable PDF resumes above and run a screening to view ranked candidate evaluations.
+            </p>
+          </div>
+        `;
+      }
+
+      function render() {
+        // 1. Character counter
+        const charCount = state.jobDescription.length;
+        dom.jdCharCounter.textContent = `${charCount.toLocaleString()} ${charCount === 1 ? "character" : "characters"}`;
+
+        // 2. Inline Error Alert
+        if (state.error) {
+          dom.errorAlertText.textContent = state.error;
+          dom.errorAlert.classList.remove("hidden");
+          dom.errorAlert.classList.add("flex");
+        } else {
+          dom.errorAlertText.textContent = "";
+          dom.errorAlert.classList.add("hidden");
+          dom.errorAlert.classList.remove("flex");
+        }
+
+        // 3. File Rejection Notice
+        if (state.fileNotice) {
+          dom.fileNoticeText.textContent = state.fileNotice;
+          dom.fileNotice.classList.remove("hidden");
+          dom.fileNotice.classList.add("flex");
+        } else {
+          dom.fileNoticeText.textContent = "";
+          dom.fileNotice.classList.add("hidden");
+          dom.fileNotice.classList.remove("flex");
+        }
+
+        // 4. Selected Files Queue
+        dom.fileQueueBadge.textContent = `${state.files.length} selected`;
+        if (state.files.length > 0) {
+          dom.fileListWrapper.classList.remove("hidden");
+          dom.selectedFilesList.innerHTML = state.files
+            .map(
+              (file, idx) => `
+                <li class="flex items-center justify-between gap-2 px-3 py-2 rounded-lg bg-slate-950 border border-slate-800 text-xs">
+                  <div class="flex items-center gap-2 min-w-0">
+                    <span class="px-1.5 py-0.5 rounded bg-indigo-500/15 text-indigo-300 font-mono text-[10px] font-semibold shrink-0">PDF</span>
+                    <span class="text-slate-200 truncate" title="${escapeHtml(file.name)}">${escapeHtml(file.name)}</span>
+                    <span class="text-slate-500 tabular-nums shrink-0">${escapeHtml(formatFileSize(file.size))}</span>
+                  </div>
+                  <button
+                    type="button"
+                    data-remove-file="${idx}"
+                    class="p-1 rounded text-slate-400 hover:text-red-400 hover:bg-slate-800 transition-colors duration-150 shrink-0"
+                    aria-label="Remove ${escapeHtml(file.name)}"
+                    ${state.isLoading ? "disabled" : ""}
+                  >
+                    <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12" />
+                    </svg>
+                  </button>
+                </li>
+              `
+            )
+            .join("");
+        } else {
+          dom.fileListWrapper.classList.add("hidden");
+          dom.selectedFilesList.innerHTML = "";
+        }
+
+        // 5. Form Controls & Loading State
+        dom.jdInput.disabled = state.isLoading;
+        dom.fileInput.disabled = state.isLoading;
+        dom.blindModeCheckbox.disabled = state.isLoading;
+        dom.clearFilesBtn.disabled = state.isLoading;
+        dom.submitBtn.disabled = state.isLoading;
+        dom.dropZone.setAttribute("aria-disabled", state.isLoading ? "true" : "false");
+        dom.dropZone.classList.toggle("opacity-60", state.isLoading);
+        dom.dropZone.classList.toggle("pointer-events-none", state.isLoading);
+
+        if (state.isLoading) {
+          dom.submitSpinner.classList.remove("hidden");
+          const statusMsg =
+            BRAND.loadingStatuses[state.loadingStatusIndex] ||
+            BRAND.loadingStatuses[0];
+          dom.submitBtnLabel.textContent = statusMsg;
+          dom.loadingSection.classList.remove("hidden");
+          dom.resultsSection.classList.add("hidden");
+          return;
+        }
+
+        dom.submitSpinner.classList.add("hidden");
+        dom.submitBtnLabel.textContent = "Screen Candidates";
+        dom.loadingSection.classList.add("hidden");
+
+        // 6. Results Dashboard
+        if (!state.hasResults) {
+          dom.resultsSection.classList.add("hidden");
+          return;
+        }
+
+        dom.resultsSection.classList.remove("hidden");
+
+        // Blind Mode Chip
+        if (state.lastRunBlindMode) {
+          dom.blindModeChip.className =
+            "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium border bg-indigo-500/15 text-indigo-300 border-indigo-500/35";
+          dom.blindModeChip.innerHTML =
+            '<span class="w-1.5 h-1.5 rounded-full bg-indigo-400" aria-hidden="true"></span>Blind mode on';
+        } else {
+          dom.blindModeChip.className =
+            "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium border bg-slate-900 text-slate-400 border-slate-800";
+          dom.blindModeChip.innerHTML =
+            '<span class="w-1.5 h-1.5 rounded-full bg-slate-500" aria-hidden="true"></span>Blind mode off';
+        }
+
+        // Summary Stats
+        const total = state.results.length;
+        const strongHires = state.results.filter(
+          (c) => c.verdict === "Strong Hire"
+        ).length;
+        const scorable = state.results.filter((c) => c.verdict !== "Error");
+        const avgScore = scorable.length
+          ? Math.round(
+              scorable.reduce((sum, c) => sum + c.match_score, 0) /
+                scorable.length
+            )
+          : 0;
+
+        dom.statTotalScreened.textContent = String(total);
+        dom.statStrongHires.textContent = String(strongHires);
+        dom.statAverageScore.textContent = `${avgScore}%`;
+        dom.exportCsvBtn.disabled = total === 0;
+
+        dom.printMetaLine.textContent = `Generated ${new Date().toLocaleString()} · ${total} screened · Blind mode ${state.lastRunBlindMode ? "ON" : "OFF"}`;
+
+        // Verdict Filter Chips
+        dom.verdictFilterGroup.innerHTML = VERDICT_OPTIONS.map((option) => {
+          const isActive = state.verdictFilter === option;
+          const count =
+            option === "All"
+              ? state.results.length
+              : state.results.filter((c) => c.verdict === option).length;
+
+          const activeClasses =
+            "bg-indigo-500/20 text-indigo-200 border-indigo-500/45";
+          const idleClasses =
+            "bg-slate-950 text-slate-400 border-slate-800 hover:text-slate-200 hover:border-slate-700";
+
+          return `
+            <button
+              type="button"
+              data-verdict-filter="${escapeHtml(option)}"
+              aria-pressed="${isActive ? "true" : "false"}"
+              class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium border transition-colors duration-150 ${isActive ? activeClasses : idleClasses}"
+            >
+              <span>${escapeHtml(option)}</span>
+              <span class="text-[11px] opacity-75 tabular-nums">${count}</span>
+            </button>
+          `;
+        }).join("");
+
+        // Filtered Candidates
+        const filtered = getFilteredResults();
+
+        // Expand All / Collapse All label
+        const expandable = filtered.filter(
+          (c) => c.verdict !== "Error" && (c.interview_questions || []).length > 0
+        );
+        const allExpanded =
+          expandable.length > 0 &&
+          expandable.every((c) => state.expandedRanks.has(c.rank));
+        dom.toggleAllQuestionsBtn.textContent = allExpanded
+          ? "Collapse all"
+          : "Expand all";
+        dom.toggleAllQuestionsBtn.disabled = expandable.length === 0;
+
+        dom.resultsCountText.textContent =
+          total === 0
+            ? "0 candidates"
+            : `Showing ${filtered.length} of ${total} ranked ${total === 1 ? "candidate" : "candidates"}`;
+
+        // Render Cards or Empty States
+        if (total === 0) {
+          dom.cardsContainer.innerHTML = renderEmptyStateHtml("empty");
+        } else if (filtered.length === 0) {
+          dom.cardsContainer.innerHTML = renderEmptyStateHtml("filter");
+        } else {
+          dom.cardsContainer.innerHTML = filtered
+            .map((c) => renderCandidateCardHtml(c))
+            .join("");
+
+          // Animate score bars filling smoothly on new result render
+          if (state.animateScoreBars && !prefersReducedMotion()) {
+            state.animateScoreBars = false;
+            window.requestAnimationFrame(() => {
+              const bars = dom.cardsContainer.querySelectorAll(".score-bar-fill");
+              bars.forEach((bar) => {
+                const target = bar.getAttribute("data-target-width") || "0";
+                bar.style.width = `${target}%`;
+              });
+            });
+          } else {
+            state.animateScoreBars = false;
+          }
+        }
+      }
+
+      /* =====================================================================
+       * 8. FILE INGESTION & VALIDATION
+       * ===================================================================== */
+      function addIncomingFiles(fileList) {
+        if (state.isLoading) return;
+        const incoming = Array.from(fileList || []);
+        if (!incoming.length) return;
+
+        const maxBytes = BRAND.limits.maxFileSizeMB * 1024 * 1024;
+        const existingKeys = new Set(
+          state.files.map((f) => `${f.name.toLowerCase()}::${f.size}`)
+        );
+
+        const rejectedNonPdf = [];
+        const rejectedTooLarge = [];
+        const skippedDuplicates = [];
+        let reachedMaxLimit = false;
+
+        for (const file of incoming) {
+          if (!isPdfFile(file)) {
+            rejectedNonPdf.push(file.name);
+            continue;
+          }
+          if (file.size > maxBytes) {
+            rejectedTooLarge.push(file.name);
+            continue;
+          }
+          const key = `${file.name.toLowerCase()}::${file.size}`;
+          if (existingKeys.has(key)) {
+            skippedDuplicates.push(file.name);
+            continue;
+          }
+          if (state.files.length >= BRAND.limits.maxFiles) {
+            reachedMaxLimit = true;
+            continue;
+          }
+          state.files.push(file);
+          existingKeys.add(key);
+        }
+
+        const notices = [];
+        if (rejectedNonPdf.length) {
+          notices.push(
+            `Skipped non-PDF ${rejectedNonPdf.length === 1 ? "file" : "files"}: ${rejectedNonPdf.join(", ")}.`
+          );
+        }
+        if (rejectedTooLarge.length) {
+          notices.push(
+            `Exceeded ${BRAND.limits.maxFileSizeMB} MB limit: ${rejectedTooLarge.join(", ")}.`
+          );
+        }
+        if (skippedDuplicates.length) {
+          notices.push(
+            `Skipped duplicate ${skippedDuplicates.length === 1 ? "file" : "files"}: ${skippedDuplicates.join(", ")}.`
+          );
+        }
+        if (reachedMaxLimit) {
+          notices.push(
+            `Maximum of ${BRAND.limits.maxFiles} resumes per batch reached.`
+          );
+        }
+
+        state.fileNotice = notices.join(" ");
+        if (state.files.length > 0 && state.error.toLowerCase().includes("resume")) {
+          state.error = "";
+        }
+        render();
+      }
+
+      /* =====================================================================
+       * 9. NETWORK SUBMISSION (POST /screen)
+       * ===================================================================== */
+      function startLoadingCycle() {
+        state.loadingStatusIndex = 0;
+        clearInterval(loadingTimerId);
+        loadingTimerId = window.setInterval(() => {
+          state.loadingStatusIndex =
+            (state.loadingStatusIndex + 1) % BRAND.loadingStatuses.length;
+          if (state.isLoading) {
+            const label =
+              BRAND.loadingStatuses[state.loadingStatusIndex] ||
+              BRAND.loadingStatuses[0];
+            dom.submitBtnLabel.textContent = label;
+          }
+        }, 2400);
+      }
+
+      function stopLoadingCycle() {
+        clearInterval(loadingTimerId);
+        loadingTimerId = null;
+      }
+
+      async function handleFormSubmit(event) {
+        event.preventDefault();
+        if (state.isLoading) return; // Prevent double submission
+
+        const jd = state.jobDescription.trim();
+        if (!jd) {
+          state.error = "Please enter a job description before screening candidates.";
+          render();
+          dom.jdInput.focus();
+          return;
+        }
+
+        if (state.files.length === 0) {
+          state.error = "Please upload at least one PDF resume to begin screening.";
+          render();
+          dom.dropZone.focus();
+          return;
+        }
+
+        state.error = "";
+        state.fileNotice = "";
+        state.isLoading = true;
+        startLoadingCycle();
+        render();
+        announce("Screening started. Uploading and analyzing candidate resumes.");
+
+        const blindModeBool = Boolean(state.blindMode);
+        const formData = new FormData();
+        formData.append("job_description", jd);
+        formData.append("blind_mode", blindModeBool ? "true" : "false");
+        for (const file of state.files) {
+          formData.append("resumes", file);
+        }
+
+        if (activeAbortController) {
+          activeAbortController.abort();
+        }
+        activeAbortController = new AbortController();
+        const timeoutId = window.setTimeout(() => {
+          if (activeAbortController) activeAbortController.abort();
+        }, BRAND.limits.requestTimeoutMs);
+
+        try {
+          // Do NOT set Content-Type manually so browser injects multipart boundary
+          const response = await fetch("/screen", {
+            method: "POST",
+            body: formData,
+            signal: activeAbortController.signal,
+          });
+
+          let parsedJson = null;
+          try {
+            parsedJson = await response.json();
+          } catch (_) {
+            if (!response.ok) {
+              throw new Error(
+                response.status >= 500
+                  ? `The screening server encountered an internal error (HTTP ${response.status}). Please try again.`
+                  : `The server returned a non-JSON response (HTTP ${response.status}).`
+              );
+            }
+            throw new Error(
+              "The server returned an unreadable response instead of JSON."
+            );
+          }
+
+          if (!response.ok) {
+            const backendErr =
+              parsedJson &&
+              typeof parsedJson === "object" &&
+              typeof parsedJson.error === "string" &&
+              parsedJson.error.trim()
+                ? parsedJson.error.trim()
+                : response.status >= 500
+                ? `The screening service encountered an error (HTTP ${response.status}). Please try again shortly.`
+                : `Screening request could not be completed (HTTP ${response.status}).`;
+            state.error = backendErr;
+            announce(`Error: ${backendErr}`);
+            return;
+          }
+
+          const outcome = parseBackendPayload(parsedJson);
+          if (!outcome.ok) {
+            state.error = outcome.error;
+            announce(`Error: ${outcome.error}`);
+            return;
+          }
+
+          state.results = outcome.candidates;
+          state.hasResults = true;
+          state.lastRunBlindMode = blindModeBool;
+          state.searchQuery = "";
+          dom.searchInput.value = "";
+          state.verdictFilter = "All";
+          state.expandedRanks = new Set();
+          state.animateScoreBars = true;
+
+          announce(
+            `Screening complete. ${state.results.length} ${state.results.length === 1 ? "candidate" : "candidates"} ranked.`
+          );
+        } catch (err) {
+          if (err && err.name === "AbortError") {
+            state.error =
+              "The screening request timed out while waiting for the server. Try uploading a smaller batch of resumes and retry.";
+          } else if (err instanceof TypeError) {
+            state.error =
+              "Unable to reach the screening server. Please check your connection and confirm the backend is running.";
+          } else {
+            state.error =
+              err?.message ||
+              "An unexpected error occurred during screening. Please try again.";
+          }
+          announce(`Error: ${state.error}`);
+        } finally {
+          window.clearTimeout(timeoutId);
+          activeAbortController = null;
+          stopLoadingCycle();
+          state.isLoading = false;
+          render();
+
+          if (state.hasResults && !state.error) {
+            dom.resultsSection.scrollIntoView({
+              behavior: prefersReducedMotion() ? "auto" : "smooth",
+              block: "start",
+            });
+          }
+        }
+      }
+
+      /* =====================================================================
+       * 10. EVENT HANDLERS
+       * ===================================================================== */
+      dom.jdInput.addEventListener("input", (e) => {
+        state.jobDescription = e.target.value;
+        if (state.error && state.jobDescription.trim()) {
+          state.error = "";
+        }
+        render();
+      });
+
+      dom.blindModeCheckbox.addEventListener("change", (e) => {
+        state.blindMode = Boolean(e.target.checked);
+      });
+
+      dom.dropZone.addEventListener("click", (e) => {
+        if (state.isLoading) return;
+        if (e.target !== dom.fileInput) {
+          dom.fileInput.click();
+        }
+      });
+
+      dom.dropZone.addEventListener("keydown", (e) => {
+        if (state.isLoading) return;
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          dom.fileInput.click();
+        }
+      });
+
+      dom.fileInput.addEventListener("change", (e) => {
+        if (e.target.files && e.target.files.length > 0) {
+          addIncomingFiles(e.target.files);
+          dom.fileInput.value = "";
+        }
+      });
+
+      ["dragenter", "dragover"].forEach((evtName) => {
+        dom.dropZone.addEventListener(evtName, (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          if (state.isLoading) return;
+          dom.dropZone.classList.add(
+            "border-indigo-500",
+            "bg-indigo-500/10"
+          );
+        });
+      });
+
+      ["dragleave", "drop"].forEach((evtName) => {
+        dom.dropZone.addEventListener(evtName, (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          dom.dropZone.classList.remove(
+            "border-indigo-500",
+            "bg-indigo-500/10"
+          );
+        });
+      });
+
+      dom.dropZone.addEventListener("drop", (e) => {
+        if (state.isLoading) return;
+        if (e.dataTransfer && e.dataTransfer.files) {
+          addIncomingFiles(e.dataTransfer.files);
+        }
+      });
+
+      dom.selectedFilesList.addEventListener("click", (e) => {
+        if (state.isLoading) return;
+        const removeBtn = e.target.closest("[data-remove-file]");
+        if (!removeBtn) return;
+        const idx = Number(removeBtn.getAttribute("data-remove-file"));
+        if (Number.isInteger(idx) && idx >= 0 && idx < state.files.length) {
+          state.files.splice(idx, 1);
+          state.fileNotice = "";
+          render();
+        }
+      });
+
+      dom.clearFilesBtn.addEventListener("click", () => {
+        if (state.isLoading) return;
+        state.files = [];
+        state.fileNotice = "";
+        dom.fileInput.value = "";
+        render();
+      });
+
+      dom.dismissErrorBtn.addEventListener("click", () => {
+        state.error = "";
+        render();
+      });
+
+      dom.form.addEventListener("submit", handleFormSubmit);
+
+      dom.searchInput.addEventListener("input", (e) => {
+        state.searchQuery = e.target.value;
+        render();
+      });
+
+      dom.verdictFilterGroup.addEventListener("click", (e) => {
+        const btn = e.target.closest("[data-verdict-filter]");
+        if (!btn) return;
+        const verdict = btn.getAttribute("data-verdict-filter") || "All";
+        state.verdictFilter = verdict;
+        render();
+      });
+
+      dom.toggleAllQuestionsBtn.addEventListener("click", () => {
+        const filtered = getFilteredResults().filter(
+          (c) => c.verdict !== "Error" && (c.interview_questions || []).length > 0
+        );
+        const allExpanded =
+          filtered.length > 0 &&
+          filtered.every((c) => state.expandedRanks.has(c.rank));
+
+        if (allExpanded) {
+          filtered.forEach((c) => state.expandedRanks.delete(c.rank));
+        } else {
+          filtered.forEach((c) => state.expandedRanks.add(c.rank));
+        }
+        render();
+      });
+
+      dom.cardsContainer.addEventListener("click", (e) => {
+        const resetBtn = e.target.closest("#resetFiltersBtn");
+        if (resetBtn) {
+          state.searchQuery = "";
+          dom.searchInput.value = "";
+          state.verdictFilter = "All";
+          render();
+          return;
+        }
+
+        const toggleBtn = e.target.closest("[data-toggle-rank]");
+        if (toggleBtn) {
+          const rank = Number(toggleBtn.getAttribute("data-toggle-rank"));
+          if (Number.isInteger(rank)) {
+            if (state.expandedRanks.has(rank)) {
+              state.expandedRanks.delete(rank);
+            } else {
+              state.expandedRanks.add(rank);
+            }
+            render();
+          }
+        }
+      });
+
+      dom.exportCsvBtn.addEventListener("click", exportResultsToCsv);
+      dom.printReportBtn.addEventListener("click", () => window.print());
+
+      /* =====================================================================
+       * 11. INITIALIZATION
+       * ===================================================================== */
+      renderBrandText();
+      render();
+    })();
+  </script>
+</body>
+</html>
