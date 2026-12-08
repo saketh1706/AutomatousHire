@@ -35,7 +35,6 @@ automatoushire/
 ├── app.py                     # Flask backend, PDF scanner, caching & Groq AI evaluator
 ├── templates/
 │   └── index.html             # Single-file recruiter dashboard UI
-├── generate_ap_resumes.py     # (Optional) Script to generate sample test PDF resumes
 ├── requirements.txt           # Python dependencies
 └── README.md
 ```
